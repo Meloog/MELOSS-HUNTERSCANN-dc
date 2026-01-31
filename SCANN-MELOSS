@@ -1,0 +1,665 @@
+<?php
+
+// ==============================================
+// SSMELO SCANNER - FREE FIRE SECURITY SCANNER
+// ==============================================
+
+// Definição de cores
+define('RESET', "\e[0m");
+define('BOLD', "\e[1m");
+define('WHITE', "\e[97m");
+define('RED', "\e[91m");
+define('GREEN', "\e[92m");
+define('YELLOW', "\e[93m");
+define('BLUE', "\e[94m");
+define('CYAN', "\e[96m");
+define('MAGENTA', "\e[95m");
+
+// Banner SSMELO
+function showBanner() {
+    system("clear");
+    echo CYAN . BOLD . "
+    ╔══════════════════════════════════════════════════╗
+    ║                SSMELO SCANNER                   ║
+    ║       Free Fire Security Analysis Tool          ║
+    ║            Developer: SSMELO Team               ║
+    ╚══════════════════════════════════════════════════╝\n\n" . RESET;
+    
+    echo YELLOW . "    [!] Android Device Security Scanner\n";
+    echo "    [!] Anti-Cheat Detection System\n";
+    echo "    [!] Version 3.0 - Complete Edition\n\n" . RESET;
+}
+
+// ==============================================
+// INSTALAÇÃO INICIAL DO TERMUX
+// ==============================================
+
+function installTermuxRequirements() {
+    showBanner();
+    
+    echo BLUE . BOLD . "🔧 INSTALAÇÃO DE REQUISITOS DO TERMUX\n" . RESET;
+    echo YELLOW . "══════════════════════════════════════════════════\n\n" . RESET;
+    
+    echo WHITE . "[1] Atualizando pacotes...\n" . RESET;
+    system("pkg update -y && pkg upgrade -y 2>/dev/null");
+    
+    echo WHITE . "[2] Instalando Android Tools (ADB)...\n" . RESET;
+    system("pkg install android-tools -y 2>/dev/null");
+    
+    echo WHITE . "[3] Instalando utilitários...\n" . RESET;
+    system("pkg install git wget curl php -y 2>/dev/null");
+    
+    echo WHITE . "[4] Dando permissões...\n" . RESET;
+    system("termux-setup-storage");
+    system("chmod 755 /data/data/com.termux/files/usr/bin/* 2>/dev/null");
+    
+    echo WHITE . "[5] Iniciando servidor ADB...\n" . RESET;
+    system("adb kill-server 2>/dev/null");
+    system("adb start-server 2>/dev/null");
+    
+    echo GREEN . BOLD . "\n✅ INSTALAÇÃO COMPLETA!\n" . RESET;
+    echo YELLOW . "O SSMELO Scanner está pronto para uso.\n\n" . RESET;
+    
+    sleep(2);
+}
+
+// ==============================================
+// SISTEMA DE CONEXÃO ADB
+// ==============================================
+
+function connectDevice() {
+    showBanner();
+    
+    echo CYAN . BOLD . "📱 CONEXÃO ADB VIA WIFI\n" . RESET;
+    echo YELLOW . "══════════════════════════════════════════════════\n\n" . RESET;
+    
+    // Verificar se ADB está instalado
+    if (empty(shell_exec("which adb 2>/dev/null"))) {
+        echo RED . "❌ ADB não encontrado. Instalando...\n\n" . RESET;
+        installTermuxRequirements();
+        return;
+    }
+    
+    echo WHITE . "📋 INSTRUÇÕES PARA CONEXÃO:\n\n" . RESET;
+    echo YELLOW . "1. No celular, vá em:\n";
+    echo "   Configurações > Sobre o telefone\n";
+    echo "2. Toque 7x em 'Número da versão'\n";
+    echo "3. Volte e entre em 'Opções do desenvolvedor'\n";
+    echo "4. Ative 'Depuração USB' e 'Depuração sem fio'\n";
+    echo "5. Vá em 'Depuração sem fio'\n";
+    echo "6. Anote o IP:PORTA e CÓDIGO que aparecem\n\n" . RESET;
+    
+    echo GREEN . "Digite o IP e PORTA (ex: 192.168.1.100:5555): " . WHITE;
+    $ip_port = trim(fgets(STDIN));
+    
+    echo GREEN . "Digite o CÓDIGO de 6 dígitos: " . WHITE;
+    $code = trim(fgets(STDIN));
+    
+    // Separar IP e porta
+    if (strpos($ip_port, ':') !== false) {
+        list($ip, $port) = explode(':', $ip_port);
+    } else {
+        $ip = $ip_port;
+        $port = "5555";
+    }
+    
+    echo "\n" . YELLOW . "🔄 Conectando ao dispositivo...\n" . RESET;
+    
+    // Pareamento
+    system("adb pair {$ip}:{$port} {$code} 2>&1");
+    
+    // Conexão
+    system("adb connect {$ip}:{$port} 2>&1");
+    
+    // Verificar conexão
+    $devices = shell_exec("adb devices");
+    echo "\n" . WHITE . "📊 Dispositivos conectados:\n" . $devices . RESET;
+    
+    if (strpos($devices, 'device') !== false) {
+        echo GREEN . BOLD . "✅ DISPOSITIVO CONECTADO COM SUCESSO!\n" . RESET;
+    } else {
+        echo RED . BOLD . "❌ FALHA NA CONEXÃO\n" . RESET;
+        echo YELLOW . "Verifique:\n";
+        echo "• Celular e Termux na mesma rede WiFi\n";
+        echo "• Depuração sem fio ativada\n";
+        echo "• Código digitado corretamente\n" . RESET;
+    }
+    
+    echo "\n" . WHITE . "Pressione ENTER para continuar...";
+    fgets(STDIN);
+}
+
+// ==============================================
+// SCANNER DE HACKS POR NOME
+// ==============================================
+
+function scanForHackNames() {
+    showBanner();
+    
+    echo RED . BOLD . "🚨 SCANNER DE HACKS POR NOME\n" . RESET;
+    echo YELLOW . "══════════════════════════════════════════════════\n\n" . RESET;
+    
+    // Verificar dispositivo
+    if (!checkDeviceConnected()) {
+        return;
+    }
+    
+    // Lista de hacks para procurar
+    $hackList = [
+        // Mod Menus
+        'ffh4x', 'ffhax', 'freefirehack', 'ffmod', 'ffcheat',
+        'painel', 'modmenu', 'hackmenu', 'cheatmenu',
+        
+        // Aimbot
+        'aimbot', 'autoshoot', 'triggerbot', 'autofire', 'aimassist',
+        
+        // Wallhack/ESP
+        'wallhack', 'esp', 'holograma', 'xray', 'radar', 'seeplayer',
+        
+        // Movimento
+        'speedhack', 'flyhack', 'noclip', 'jumphack', 'speed',
+        
+        // Armas
+        'norecoil', 'damagehack', 'onehit', 'unlimitedammo', 'rapidfire',
+        
+        // Recursos
+        'diamondhack', 'coinhack', 'unlockall', 'skinhack', 'itemhack',
+        
+        // Proteção
+        'antiban', 'bypass', 'antidetect', 'detectionbypass',
+        
+        // APKs
+        'gameguardian', 'parallelspace', 'virtualspace', 'luckypatcher',
+        'memoryeditor', 'gg', 'cloner',
+        
+        // Arquivos
+        'config.ini', 'hack.json', 'cheat.txt', 'settings.hack',
+        'libhack.so', 'libcheat.so', 'libmod.so',
+        
+        // Termos gerais
+        'hack', 'cheat', 'mod', 'trapaça', 'jeitinho', 'vantagem'
+    ];
+    
+    $foundHacks = [];
+    $searchCount = 0;
+    
+    // Diretórios para buscar
+    $directories = [
+        '/sdcard/',
+        '/storage/emulated/0/',
+        '/sdcard/Download/',
+        '/sdcard/Documents/',
+        '/sdcard/Android/',
+        '/sdcard/Android/data/',
+        '/sdcard/Games/',
+        '/sdcard/Hack/',
+        '/sdcard/Mod/',
+        '/sdcard/Cheat/',
+        '/sdcard/FF/',
+        '/sdcard/FreeFire/',
+    ];
+    
+    echo CYAN . "🔍 INICIANDO BUSCA POR NOMES DE HACK...\n\n" . RESET;
+    
+    foreach ($directories as $dir) {
+        echo YELLOW . "📂 Escaneando: " . $dir . "\n" . RESET;
+        
+        foreach ($hackList as $hack) {
+            $searchCount++;
+            
+            // Buscar arquivos
+            $cmd = "adb shell \"find '{$dir}' -type f -iname '*{$hack}*' 2>/dev/null | head -5\"";
+            $result = shell_exec($cmd);
+            
+            if (!empty($result) && trim($result) != '') {
+                $files = explode("\n", trim($result));
+                
+                foreach ($files as $file) {
+                    if (!empty($file)) {
+                        $foundHacks[] = [
+                            'type' => 'FILE',
+                            'name' => basename($file),
+                            'path' => $file,
+                            'hack' => $hack
+                        ];
+                        
+                        echo RED . "⚠️  ARQUIVO ENCONTRADO: {$hack}\n";
+                        echo YELLOW . "   📄 " . basename($file) . "\n";
+                        echo "   📍 " . $file . "\n" . RESET;
+                    }
+                }
+            }
+            
+            // Buscar pastas
+            $cmdDir = "adb shell \"find '{$dir}' -type d -iname '*{$hack}*' 2>/dev/null | head -3\"";
+            $resultDir = shell_exec($cmdDir);
+            
+            if (!empty($resultDir) && trim($resultDir) != '') {
+                $dirs = explode("\n", trim($resultDir));
+                
+                foreach ($dir as $directory) {
+                    if (!empty($directory)) {
+                        $foundHacks[] = [
+                            'type' => 'DIRECTORY',
+                            'name' => basename($directory),
+                            'path' => $directory,
+                            'hack' => $hack
+                        ];
+                        
+                        echo RED . "⚠️  PASTA ENCONTRADA: {$hack}\n";
+                        echo YELLOW . "   📁 " . basename($directory) . "\n";
+                        echo "   📍 " . $directory . "\n" . RESET;
+                    }
+                }
+            }
+        }
+    }
+    
+    // Verificar APKs instaladas
+    echo CYAN . "\n📱 VERIFICANDO APKs INSTALADAS...\n" . RESET;
+    
+    $suspiciousAPKs = ['gameguardian', 'parallel', 'virtual', 'hack', 'cheat', 'mod', 'patcher'];
+    
+    foreach ($suspiciousAPKs as $apk) {
+        $cmdAPK = "adb shell \"pm list packages | grep -i '{$apk}'\"";
+        $resultAPK = shell_exec($cmdAPK);
+        
+        if (!empty($resultAPK) && trim($resultAPK) != '') {
+            $packages = explode("\n", trim($resultAPK));
+            
+            foreach ($packages as $pkg) {
+                if (!empty($pkg)) {
+                    $pkgName = str_replace('package:', '', $pkg);
+                    $foundHacks[] = [
+                        'type' => 'APK',
+                        'name' => $pkgName,
+                        'path' => 'Installed Package',
+                        'hack' => $apk
+                    ];
+                    
+                    echo RED . "⚠️  APK SUSPEITA: {$apk}\n";
+                    echo YELLOW . "   📦 " . $pkgName . "\n" . RESET;
+                }
+            }
+        }
+    }
+    
+    // Mostrar resultados
+    showHackResults($foundHacks, $searchCount);
+}
+
+// ==============================================
+// VERIFICAÇÕES COMPLETAS DO FREE FIRE
+// ==============================================
+
+function completeFreeFireScan($gameType) {
+    showBanner();
+    
+    if ($gameType == 'normal') {
+        $package = 'com.dts.freefireth';
+        $gameName = 'FREE FIRE NORMAL';
+    } else {
+        $package = 'com.dts.freefiremax';
+        $gameName = 'FREE FIRE MAX';
+    }
+    
+    echo BLUE . BOLD . "🎮 SCANNER COMPLETO - {$gameName}\n" . RESET;
+    echo YELLOW . "══════════════════════════════════════════════════\n\n" . RESET;
+    
+    // Verificar dispositivo
+    if (!checkDeviceConnected()) {
+        return;
+    }
+    
+    // ==============================================
+    // 1. VERIFICAÇÃO DA INSTALAÇÃO DO FREE FIRE
+    // ==============================================
+    echo CYAN . BOLD . "[1] VERIFICANDO INSTALAÇÃO DO JOGO\n" . RESET;
+    echo YELLOW . "──────────────────────────────────────────\n" . RESET;
+    
+    $checkGame = shell_exec("adb shell pm list packages | grep '{$package}'");
+    
+    if (empty($checkGame)) {
+        echo RED . "❌ {$gameName} NÃO ESTÁ INSTALADO\n\n" . RESET;
+        echo WHITE . "Pressione ENTER para voltar...";
+        fgets(STDIN);
+        return;
+    }
+    
+    echo GREEN . "✅ {$gameName} INSTALADO\n" . RESET;
+    
+    // Obter versão do jogo
+    $version = shell_exec("adb shell dumpsys package {$package} | grep versionName");
+    if (preg_match('/versionName=([\d\.]+)/', $version, $matches)) {
+        echo YELLOW . "📊 Versão do jogo: " . $matches[1] . "\n" . RESET;
+    }
+    
+    // ==============================================
+    // 2. REINICIALIZAÇÃO DO DISPOSITIVO (<60min)
+    // ==============================================
+    echo CYAN . BOLD . "\n[2] VERIFICANDO REINICIALIZAÇÃO\n" . RESET;
+    echo YELLOW . "──────────────────────────────────────────\n" . RESET;
+    
+    $uptime = shell_exec("adb shell uptime");
+    if (preg_match('/up\s+(\d+):(\d+)/', $uptime, $matches)) {
+        $hours = $matches[1];
+        $minutes = $matches[2];
+        $totalMinutes = ($hours * 60) + $minutes;
+        
+        if ($totalMinutes < 60) {
+            echo RED . "⚠️  DISPOSITIVO REINICIADO HÁ " . $totalMinutes . " MINUTOS\n" . RESET;
+            echo YELLOW . "   Possível tentativa de bypass\n" . RESET;
+        } else {
+            echo GREEN . "✅ Dispositivo está há " . $totalMinutes . " minutos ligado\n" . RESET;
+        }
+    }
+    
+    // ==============================================
+    // 3. VERSÃO ANDROID
+    // ==============================================
+    echo CYAN . BOLD . "\n[3] VERSÃO DO ANDROID\n" . RESET;
+    echo YELLOW . "──────────────────────────────────────────\n" . RESET;
+    
+    $androidVersion = shell_exec("adb shell getprop ro.build.version.release");
+    $androidSDK = shell_exec("adb shell getprop ro.build.version.sdk");
+    
+    echo YELLOW . "📱 Versão Android: " . trim($androidVersion) . "\n";
+    echo "📊 SDK: " . trim($androidSDK) . "\n" . RESET;
+    
+    // ==============================================
+    // 4. VERIFICAÇÃO DE ROOT
+    // ==============================================
+    echo CYAN . BOLD . "\n[4] VERIFICANDO ROOT\n" . RESET;
+    echo YELLOW . "──────────────────────────────────────────\n" . RESET;
+    
+    $rootCheck = shell_exec("adb shell 'which su' 2>&1");
+    
+    if (!empty(trim($rootCheck)) && strpos($rootCheck, 'not found') === false) {
+        echo RED . "⚠️  ROOT DETECTADO NO DISPOSITIVO!\n" . RESET;
+        
+        // Verificar Magisk
+        $magisk = shell_exec("adb shell pm list packages | grep -i magisk");
+        if (!empty($magisk)) {
+            echo RED . "   ⚠️  MAGISK ENCONTRADO: " . trim($magisk) . "\n" . RESET;
+        }
+        
+        // Verificar SuperSU
+        $supersu = shell_exec("adb shell pm list packages | grep -i supersu");
+        if (!empty($supersu)) {
+            echo RED . "   ⚠️  SUPERSU ENCONTRADO: " . trim($supersu) . "\n" . RESET;
+        }
+    } else {
+        echo GREEN . "✅ DISPOSITIVO SEM ROOT\n" . RESET;
+    }
+    
+    // ==============================================
+    // 5. DATA E HORA (BYPASS CHECK)
+    // ==============================================
+    echo CYAN . BOLD . "\n[5] VERIFICANDO DATA E HORA\n" . RESET;
+    echo YELLOW . "──────────────────────────────────────────\n" . RESET;
+    
+    $deviceTime = shell_exec("adb shell date '+%d/%m/%Y %H:%M:%S'");
+    $pcTime = date('d/m/Y H:i:s');
+    
+    echo YELLOW . "📅 Data do dispositivo: " . trim($deviceTime) . "\n";
+    echo "🖥️  Data do PC: " . $pcTime . "\n" . RESET;
+    
+    // Verificar alterações de horário no log
+    $timeChanges = shell_exec("adb logcat -d | grep -i 'time changed' | tail -3");
+    if (!empty($timeChanges)) {
+        echo RED . "⚠️  ALTERAÇÕES DE HORÁRIO DETECTADAS:\n" . RESET;
+        echo YELLOW . trim($timeChanges) . "\n" . RESET;
+    }
+    
+    // Verificar configuração automática
+    $autoTime = shell_exec("adb shell settings get global auto_time");
+    if (trim($autoTime) != "1") {
+        echo RED . "⚠️  HORÁRIO AUTOMÁTICO DESATIVADO\n" . RESET;
+    }
+    
+    // ==============================================
+    // 6. PASSAGEM DE REPLAY
+    // ==============================================
+    echo CYAN . BOLD . "\n[6] VERIFICANDO PASSAGEM DE REPLAY\n" . RESET;
+    echo YELLOW . "──────────────────────────────────────────\n" . RESET;
+    
+    $replayDir = "/sdcard/Android/data/{$package}/files/MReplays/";
+    $replayFiles = shell_exec("adb shell ls -la '{$replayDir}' 2>/dev/null | grep '.bin' | wc -l");
+    
+    echo YELLOW . "📁 Arquivos de replay encontrados: " . trim($replayFiles) . "\n" . RESET;
+    
+    if (intval(trim($replayFiles)) > 0) {
+        // Verificar timestamp dos replays
+        $replayInfo = shell_exec("adb shell ls -la '{$replayDir}*.bin' 2>/dev/null | head -3");
+        echo YELLOW . "📊 Últimos replays:\n" . $replayInfo . RESET;
+        
+        // Verificar se Modify e Access são iguais (sinal de replay passado)
+        $firstReplay = shell_exec("adb shell ls -t '{$replayDir}*.bin' 2>/dev/null | head -1");
+        if (!empty($firstReplay)) {
+            $firstReplay = trim($firstReplay);
+            $stat = shell_exec("adb shell stat '{$replayDir}{$firstReplay}' 2>/dev/null");
+            
+            if (preg_match('/Modify:\s*(.*?)\n.*Access:\s*(.*?)\n/s', $stat, $matches)) {
+                $modify = trim($matches[1]);
+                $access = trim($matches[2]);
+                
+                if ($modify === $access) {
+                    echo RED . "⚠️  SUSPEITA: REPLAY MODIFICADO\n" . RESET;
+                    echo YELLOW . "   Modify: {$modify}\n";
+                    echo "   Access: {$access}\n" . RESET;
+                }
+            }
+        }
+    }
+    
+    // ==============================================
+    // 7. VERIFICAÇÃO MTP
+    // ==============================================
+    echo CYAN . BOLD . "\n[7] VERIFICANDO MTP\n" . RESET;
+    echo YELLOW . "──────────────────────────────────────────\n" . RESET;
+    
+    $mtpState = shell_exec("adb shell getprop sys.usb.state");
+    
+    if (strpos($mtpState, 'mtp') !== false) {
+        echo GREEN . "✅ MTP ATIVADO\n" . RESET;
+    } else {
+        echo YELLOW . "📊 Estado USB: " . trim($mtpState) . "\n" . RESET;
+    }
+    
+    // ==============================================
+    // 8. SHADERS (WALLHACK/HOLOGRAMA)
+    // ==============================================
+    echo CYAN . BOLD . "\n[8] VERIFICANDO SHADERS\n" . RESET;
+    echo YELLOW . "──────────────────────────────────────────\n" . RESET;
+    
+    $shaderDir = "/sdcard/Android/data/{$package}/files/contentcache/Optional/android/gameassetbundles/";
+    $shaderFiles = shell_exec("adb shell find '{$shaderDir}' -name '*shader*' 2>/dev/null | wc -l");
+    
+    echo YELLOW . "🎨 Arquivos shader encontrados: " . trim($shaderFiles) . "\n" . RESET;
+    
+    if (intval(trim($shaderFiles)) > 0) {
+        // Verificar data de modificação dos shaders
+        $shaderInfo = shell_exec("adb shell find '{$shaderDir}' -name '*shader*' -exec stat -c '%y %n' {} \; 2>/dev/null | head -3");
+        
+        if (!empty($shaderInfo)) {
+            echo YELLOW . "📅 Datas de modificação:\n" . $shaderInfo . RESET;
+            
+            // Verificar se foram modificados recentemente
+            $currentTime = time();
+            $lines = explode("\n", trim($shaderInfo));
+            
+            foreach ($lines as $line) {
+                if (preg_match('/(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})/', $line, $match)) {
+                    $fileTime = strtotime($match[1]);
+                    $diffHours = round(($currentTime - $fileTime) / 3600, 1);
+                    
+                    if ($diffHours < 2) {
+                        echo RED . "⚠️  SHADER MODIFICADO RECENTEMENTE (" . $diffHours . " horas)\n" . RESET;
+                        echo YELLOW . "   " . $line . "\n" . RESET;
+                    }
+                }
+            }
+        }
+    }
+    
+    // ==============================================
+    // 9. OBB (BYPass Check)
+    // ==============================================
+    echo CYAN . BOLD . "\n[9] VERIFICANDO OBB\n" . RESET;
+    echo YELLOW . "──────────────────────────────────────────\n" . RESET;
+    
+    $obbDir = "/sdcard/Android/obb/{$package}/";
+    $obbFiles = shell_exec("adb shell ls -la '{$obbDir}' 2>/dev/null | grep '.obb' | wc -l");
+    
+    echo YELLOW . "📦 Arquivos OBB encontrados: " . trim($obbFiles) . "\n" . RESET;
+    
+    if (intval(trim($obbFiles)) > 0) {
+        $obbInfo = shell_exec("adb shell ls -la '{$obbDir}*.obb' 2>/dev/null");
+        echo YELLOW . "📊 OBBs disponíveis:\n" . $obbInfo . RESET;
+        
+        // Verificar tamanho da OBB (se muito pequena, pode ser hack)
+        $obbSize = shell_exec("adb shell du -h '{$obbDir}*.obb' 2>/dev/null | head -1");
+        echo YELLOW . "📏 Tamanho: " . trim($obbSize) . "\n" . RESET;
+    } else {
+        echo RED . "⚠️  OBB NÃO ENCONTRADA OU DELETADA\n" . RESET;
+    }
+    
+    // ==============================================
+    // RESUMO FINAL
+    // ==============================================
+    echo CYAN . BOLD . "\n══════════════════════════════════════════════════\n";
+    echo "📊 RESUMO DA ANÁLISE - {$gameName}\n";
+    echo "══════════════════════════════════════════════════\n\n" . RESET;
+    
+    echo YELLOW . "✅ Verificações completadas com sucesso!\n\n" . RESET;
+    echo WHITE . "Recomendações:\n";
+    echo "1. Verifique cada item suspeito marcado com ⚠️\n";
+    echo "2. Compare datas e horários com o momento da partida\n";
+    echo "3. Analise os replays in-game se necessário\n";
+    echo "4. Em caso de múltiplas suspeitas, considere aplicar WO\n\n" . RESET;
+    
+    echo WHITE . "Pressione ENTER para voltar...";
+    fgets(STDIN);
+}
+
+// ==============================================
+// FUNÇÕES AUXILIARES
+// ==============================================
+
+function checkDeviceConnected() {
+    $devices = shell_exec("adb devices 2>&1");
+    
+    if (strpos($devices, 'device') === false) {
+        echo RED . "❌ NENHUM DISPOSITIVO CONECTADO!\n\n" . RESET;
+        echo YELLOW . "Conecte um dispositivo primeiro na Opção 1\n\n" . RESET;
+        echo WHITE . "Pressione ENTER para voltar...";
+        fgets(STDIN);
+        return false;
+    }
+    
+    return true;
+}
+
+function showHackResults($foundHacks, $searchCount) {
+    echo CYAN . BOLD . "\n══════════════════════════════════════════════════\n";
+    echo "📊 RESULTADO DA BUSCA POR HACKS\n";
+    echo "══════════════════════════════════════════════════\n\n" . RESET;
+    
+    $totalFound = count($foundHacks);
+    
+    echo YELLOW . "🔍 Verificações realizadas: " . $searchCount . "\n";
+    echo "⚠️  Itens suspeitos encontrados: " . $totalFound . "\n\n" . RESET;
+    
+    if ($totalFound > 0) {
+        echo RED . BOLD . "🚨🚨🚨 HACKS ENCONTRADOS! APLIQUE O WO! 🚨🚨🚨\n\n" . RESET;
+        
+        echo YELLOW . "📝 LISTA COMPLETA:\n\n" . RESET;
+        
+        $counter = 1;
+        foreach ($foundHacks as $hack) {
+            echo RED . $counter . ". [" . $hack['type'] . "] - " . strtoupper($hack['hack']) . "\n";
+            echo YELLOW . "   📛 Nome: " . $hack['name'] . "\n";
+            echo "   📍 Local: " . $hack['path'] . "\n\n";
+            $counter++;
+        }
+        
+        echo RED . BOLD . "\n⚖️ CONCLUSÃO: EVIDÊNCIAS DE HACK ENCONTRADAS\n" . RESET;
+        echo YELLOW . "Total de " . $totalFound . " itens suspeitos detectados\n" . RESET;
+        
+    } else {
+        echo GREEN . BOLD . "✅ NENHUM HACK ENCONTRADO\n\n" . RESET;
+        echo WHITE . "O dispositivo parece estar limpo.\n";
+        echo "Não foram encontradas evidências de modificações.\n" . RESET;
+    }
+    
+    echo "\n" . WHITE . "Pressione ENTER para continuar...";
+    fgets(STDIN);
+}
+
+// ==============================================
+// MENU PRINCIPAL
+// ==============================================
+
+function showMainMenu() {
+    showBanner();
+    
+    echo WHITE . BOLD . "╔══════════════════════════════════════════════════╗\n";
+    echo "║               MENU PRINCIPAL                    ║\n";
+    echo "╚══════════════════════════════════════════════════╝\n\n" . RESET;
+    
+    echo CYAN . "[1] " . WHITE . "Instalar requisitos do Termux\n" . RESET;
+    echo BLUE . "[2] " . WHITE . "Conectar dispositivo (ADB WiFi)\n" . RESET;
+    echo GREEN . "[3] " . WHITE . "Scanner Free Fire Normal\n" . RESET;
+    echo GREEN . "[4] " . WHITE . "Scanner Free Fire MAX\n" . RESET;
+    echo RED . "[5] " . WHITE . "🚨 Buscar Hacks por Nome\n" . RESET;
+    echo YELLOW . "[6] " . WHITE . "Sair\n\n" . RESET;
+    
+    echo GREEN . "Selecione uma opção: " . WHITE;
+    return trim(fgets(STDIN));
+}
+
+// ==============================================
+// PROGRAMA PRINCIPAL
+// ==============================================
+
+// Inicialização
+system("clear");
+
+// Loop principal
+while (true) {
+    $option = showMainMenu();
+    
+    switch ($option) {
+        case '1':
+            installTermuxRequirements();
+            break;
+            
+        case '2':
+            connectDevice();
+            break;
+            
+        case '3':
+            completeFreeFireScan('normal');
+            break;
+            
+        case '4':
+            completeFreeFireScan('max');
+            break;
+            
+        case '5':
+            scanForHackNames();
+            break;
+            
+        case '6':
+            echo GREEN . "\n👋 Obrigado por usar o SSMELO Scanner!\n";
+            echo "Contribuindo para um Free Fire mais justo!\n\n" . RESET;
+            exit(0);
+            
+        default:
+            echo RED . "\n❌ Opção inválida!\n" . RESET;
+            echo WHITE . "Pressione ENTER para continuar...";
+            fgets(STDIN);
+    }
+}
+
+?>
